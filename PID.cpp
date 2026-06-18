@@ -1,0 +1,38 @@
+#include "PID.h"
+
+// Constructor implementation
+PID::PID(float kP, float kI, float kD) {
+  _kP = kP;
+  _kI = kI;
+  _kD = kD;
+
+  _integral = 0.0f;
+  _previousError = 0.0f;
+}
+
+float PID::calculate(float setpoint, float measurement, float dt) {
+  if (dt <= 0.0f) {
+    return 0.0f;
+  }
+
+  // Proportional Term
+  float error = setpoint - measurement;
+
+  // Integral Term
+  _integral += error * dt;
+
+  // Derivative Term
+  float derivative = (error - _previousError) / dt;
+
+  // Final Output
+  float output = (_kP * error) + (_kI * _integral) + (_kD * derivative);
+
+  _previousError = error;
+
+  return output; 
+}
+
+void PID::reset(){
+  _integral = 0.0f;
+  _previousError = 0.0f;
+}
