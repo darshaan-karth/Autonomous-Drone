@@ -26,6 +26,10 @@ class IMUManager {
     float getRoll();
     float getPitch();
     float getYaw();
+
+    float getGyroX();
+    float getGyroY();
+    float getGyroZ();
 };
 
 #endif

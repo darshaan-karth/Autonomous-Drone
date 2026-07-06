@@ -62,3 +62,15 @@ float IMUManager::getPitch() {
 float IMUManager::getYaw() {
   return _yaw;
 }
+
+float IMUManager::getGyroX() {
+  return _xGyro;
+}
+
+float IMUManager::getGyroY() {
+  return _yGyro;
+}
+
+float IMUManager::getGyroZ() {
+  return _zGyro;
+}

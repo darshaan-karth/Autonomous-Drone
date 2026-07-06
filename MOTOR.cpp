@@ -6,6 +6,7 @@ MOTOR::MOTOR(int motorPin) {
 }
 
 bool MOTOR::begin() {
+
   if (!_isInitialized){
     _esc.setPeriodHertz(_periodHertz);
     _esc.attach(_pin, _lowPulse, _highPulse);
@@ -32,3 +33,11 @@ void MOTOR::setThrottle(int pwm) {
   pwm = constrain(pwm, _lowPulse, _highPulse);
   _esc.writeMicroseconds(pwm);
 }
+
+void MOTOR::stop() {
+  if (!_isInitialized) {
+    return;
+  }
+
+  _esc.writeMicroseconds(_lowPulse);
+} 

@@ -21,6 +21,7 @@ class MOTOR {
     bool begin();
     bool arm();
     void setThrottle(int pwm);
+    void stop();
 };
 
 #endif

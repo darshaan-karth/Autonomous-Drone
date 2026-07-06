@@ -1,0 +1,61 @@
+#ifndef FLIGHTCONTROLLER_H
+#define FLIGHTCONTROLLER_H
+
+#include <Arduino.h>
+
+#include "UDPReceiver.h"
+#include "MOTOR.h"
+#include "IMU.h"
+#include "PID.h"
+
+#include "DroneState.h"
+#include "Setpoint.h"
+#include "Attitude.h"
+#include "ControlOutput.h"
+#include "MotorMixer.h"
+#include "MotorOutput.h"
+
+class FlightController {
+  private:
+    UDPRECEIVER& _controller;
+    IMUManager _imu;
+
+    MotorMixer _motorMixer;
+    MotorOutput _motorOutput;
+    
+    PID _rollPID;
+    PID _pitchPID;    
+    PID _yawPID;
+
+    MOTOR frontLeft;
+    MOTOR frontRight;
+    MOTOR backRight;
+    MOTOR backLeft;
+
+    DroneState _state = DroneState::DISARMED;
+    bool _wasArmed = false;
+
+    Setpoint _setpoint;
+    Attitude _attitude;
+    ControlOutput _output;
+
+    uint32_t _lastUpdateTime = 0;
+
+    void updateSetpoint();
+    void updateAttitude();
+    void updatePID();
+    void updateMotorMixer();
+    void updateMotors();
+    void updateState();
+
+    void stopMotors();
+    void armMotors();
+  
+  public:
+    FlightController(UDPRECEIVER& controller);
+
+    bool begin();
+    void update();
+};
+
+#endif

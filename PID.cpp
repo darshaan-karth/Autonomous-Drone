@@ -20,6 +20,7 @@ float PID::calculate(float setpoint, float measurement, float dt) {
 
   // Integral Term
   _integral += error * dt;
+  _integral = constrain(_integral, -100.0f, 100.0f);
 
   // Derivative Term
   float derivative = (error - _previousError) / dt;
