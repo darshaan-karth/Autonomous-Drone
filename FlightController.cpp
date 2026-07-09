@@ -2,9 +2,9 @@
 
 FlightController::FlightController(UDPRECEIVER& controller)
   : _controller(controller),
-    _rollPID(4.0f, 0.1f, 0.05f),
-    _pitchPID(4.0f, 0.1f, 0.05f),    
-    _yawPID(4.0f, 0.1f, 0.05f),
+    _rollPID(0.5f, 0.0f, 0.02f),
+    _pitchPID(0.5f, 0.0f, 0.02f),    
+    _yawPID(0.5f, 0.0f, 0.00f),
     frontLeft(10),
     frontRight(17),
     backRight(9),
@@ -12,18 +12,12 @@ FlightController::FlightController(UDPRECEIVER& controller)
 {}
 
 bool FlightController::begin() {
-  Serial.begin(115200);
-
-  delay(1000);
-
-  Serial.println("Starting System...");
+  Serial.begin(230400);
 
   frontLeft.begin();
   frontRight.begin();
   backLeft.begin();
   backRight.begin();
-
-  Serial.println("All Motors Started!");
 
   if(!_controller.begin()){
     Serial.println("[ERROR] Controller initialization failed.");
@@ -36,6 +30,7 @@ bool FlightController::begin() {
   }
 
   _lastUpdateTime = micros();
+  _lastLoopTime = micros();
 
   return true;
 }
@@ -100,8 +95,6 @@ void FlightController::armMotors() {
   backLeft.setThrottle(1000);
   backRight.setThrottle(1000);
 
-  delay(2000); // give ESC time to arm
-
   Serial.println("[ARMED]");
 }
 
@@ -125,8 +118,23 @@ void FlightController::updateState() {
 }
 
 void FlightController::update() {
-  if (!_imu.update())
+
+  static bool led = false;
+  static uint32_t lastBlink = 0;
+
+  if (millis() - lastBlink >= 500) {
+      lastBlink = millis();
+      led = !led;
+      digitalWrite(LED_BUILTIN, led);
+  }
+
+  uint32_t now = micros();
+
+  if ((now - _lastLoopTime) < LOOP_PERIOD_US){
     return;
+  }
+
+  _lastLoopTime = now;
 
   if (_controller.update()){
     updateSetpoint();
@@ -148,9 +156,14 @@ void FlightController::update() {
     _pitchPID.reset();
     _yawPID.reset();
 
-    Serial.println("[DISARMED]");
+    if(isArmed)
+      Serial.println("[DISARMED]");
+
     return;
   }
+
+  if (!_imu.update())
+    return;
     
   //Collecting IMU Data
   updateAttitude();
@@ -164,14 +177,20 @@ void FlightController::update() {
   //Updating Motors
   updateMotors();
 
-  Serial.print("FLAG: ");
-  Serial.print(_setpoint.flags);
-  Serial.print(" | FL: ");
-  Serial.print(_motorOutput.frontLeft);
-  Serial.print(" | FR: ");
-  Serial.print(_motorOutput.frontRight);
-  Serial.print(" | BL: ");
-  Serial.print(_motorOutput.backLeft);
-  Serial.print(" | BR: ");
-  Serial.println(_motorOutput.backRight);
+  static uint32_t lastPrint = 0;
+
+  if (millis() - lastPrint >= 200) {   // 10 Hz
+    lastPrint = millis();
+
+    Serial.print("FLAG: ");
+    Serial.print(_setpoint.flags);
+    Serial.print(" | FL: ");
+    Serial.print(_motorOutput.frontLeft);
+    Serial.print(" | FR: ");
+    Serial.print(_motorOutput.frontRight);
+    Serial.print(" | BL: ");
+    Serial.print(_motorOutput.backLeft);
+    Serial.print(" | BR: ");
+    Serial.println(_motorOutput.backRight);
+  }
 }

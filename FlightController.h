@@ -41,6 +41,9 @@ class FlightController {
 
     uint32_t _lastUpdateTime = 0;
 
+    static constexpr uint32_t LOOP_PERIOD_US = 1000000 / 104; // 9615 us
+    uint32_t _lastLoopTime = 0;
+
     void updateSetpoint();
     void updateAttitude();
     void updatePID();

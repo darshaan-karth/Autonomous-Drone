@@ -10,6 +10,7 @@ void setup() {
   }
 
   Serial.println("Setup Done!");
+  pinMode(LED_BUILTIN, OUTPUT);
 }
 
 void loop() {
