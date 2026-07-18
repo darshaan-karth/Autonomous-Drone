@@ -7,6 +7,10 @@
 #include "ControlOutput.h"
 
 class MotorMixer {
+  private:
+    float _lowPulse = 1000.0;
+    float _highPulse = 2000.0;
+
   public:
     MotorOutput calculate(
       const Setpoint& setpoint,

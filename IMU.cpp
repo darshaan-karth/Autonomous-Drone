@@ -39,9 +39,9 @@ bool IMUManager::update() {
   IMU.readGyroscope(_xGyro, _yGyro, _zGyro);
 
   _filter.update(
-    _xGyro, -_yGyro, -_zGyro,
-    _xAcc, -_yAcc, -_zAcc,
-    _xMag, -_yMag, -_zMag
+    _xGyro, _yGyro, _zGyro,
+    _xAcc, _yAcc, _zAcc,
+    _xMag, _yMag, _zMag
   );
 
   _roll = _filter.getRoll();

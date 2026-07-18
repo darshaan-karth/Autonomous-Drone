@@ -34,6 +34,9 @@ class FlightController {
 
     DroneState _state = DroneState::DISARMED;
     bool _wasArmed = false;
+    bool _wasDisarmed = true;
+    
+    static constexpr bool DEBUG = false;
 
     Setpoint _setpoint;
     Attitude _attitude;
@@ -53,6 +56,8 @@ class FlightController {
 
     void stopMotors();
     void armMotors();
+
+    void updatePIDGains();
   
   public:
     FlightController(UDPRECEIVER& controller);

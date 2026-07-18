@@ -20,11 +20,18 @@ class PID {
     // Public methods
     float calculate(
       float setpoint,
-      float measurement,
+      float angle,
+      float gyroRate,
       float dt
     );
 
     void reset();
+
+    void setGains(
+      float kP,
+      float kI,
+      float kD
+    );
 };
 
 #endif

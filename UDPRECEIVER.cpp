@@ -25,28 +25,82 @@ bool UDPRECEIVER::update() {
     if (packetSize == 0)
         return false;
 
-    // Wrong packet size
-    if (packetSize != sizeof(ControllerPacket))
-        return false;
+    if (packetSize == sizeof(ControllerPacket)) {
+        int bytesRead = _udp.read(
+            (uint8_t*)&_controllerPacket,
+            sizeof(ControllerPacket)
+        );
 
-    int bytesRead = _udp.read(
-        (uint8_t*)&_packet,
-        sizeof(ControllerPacket)
+        // Read failed
+        if (bytesRead != sizeof(ControllerPacket))
+            return false;
+
+        // Wrong protocol
+        if (_controllerPacket.magic != CONTROLLER_PACKET_MAGIC)
+            return false;
+        
+        _lastPacketTime = millis();
+        return true;
+
+    } else if (packetSize == sizeof(PIDPacket)) {
+        _computerIP = _udp.remoteIP();
+
+        int bytesRead = _udp.read(
+            (uint8_t*)&_pidPacket,
+            sizeof(PIDPacket)
+        );
+
+        // Read failed
+        if (bytesRead != sizeof(PIDPacket))
+            return false;
+
+        // Wrong protocol
+        if (_pidPacket.magic != PID_PACKET_MAGIC)
+            return false;
+
+        _hasPIDUpdate = true;
+        
+        Serial.println("PID Packet Recieved");
+        _lastPacketTime = millis();
+        return true;
+
+    } else {
+        return false;
+    }
+}
+
+const ControllerPacket& UDPRECEIVER::getControllerPacket() {
+    return _controllerPacket;
+}
+
+const PIDPacket& UDPRECEIVER::getPIDPacket() {
+    return _pidPacket;
+}
+
+bool UDPRECEIVER::hasPIDUpdate() {
+    return _hasPIDUpdate;
+}
+
+void UDPRECEIVER::clearPIDUpdate() {
+    _hasPIDUpdate = false;
+}
+
+void UDPRECEIVER::sendPIDAck() {
+    AckPacket ack;
+
+    ack.magic = ACK_PACKET_MAGIC;
+    ack.type = ACK_PID_UPDATE;
+    ack.status = ACK_SUCCESS;
+
+    _udp.beginPacket(
+        _computerIP,
+        _ackPort
     );
 
-    // Read failed
-    if (bytesRead != sizeof(ControllerPacket))
-        return false;
+    _udp.write(
+        (uint8_t*)&ack,
+        sizeof(ack)
+    );
 
-    // Wrong protocol
-    if (_packet.magic != CONTROLLER_PACKET_MAGIC)
-        return false;
-    
-    _lastPacketTime = millis();
-    return true;
-}
-
-const ControllerPacket& UDPRECEIVER::getPacket() {
-
-    return _packet;
-}
+    _udp.endPacket();
+    }
