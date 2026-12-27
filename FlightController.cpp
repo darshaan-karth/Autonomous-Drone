@@ -2,22 +2,31 @@
 
 FlightController::FlightController(UDPRECEIVER& controller)
   : _controller(controller),
-    _rollPID(5.0f, 0.0f, 0.0f),
-    _pitchPID(5.0f, 0.0f, 0.0f),    
-    _yawPID(0.0f, 0.0f, 0.0f),
-    frontLeft(10),
-    frontRight(17),
-    backRight(9),
-    backLeft(8)
+    _rollAnglePID(6.0f, 0.0f, 0.0f),
+    _pitchAnglePID(6.0f, 0.0f, 0.0f),
+
+    _rollRatePID(0.7f, 0.0f, 0.0f),
+    _pitchRatePID(0.7f, 0.0f, 0.0f),
+    _yawRatePID(0.0f, 0.0f, 0.0f),
+
+    frontLeft(D8, 0),
+    frontRight(D6, 1),
+    backLeft(D4, 2),
+    backRight(D2, 3)
 {}
 
 bool FlightController::begin() {
   Serial.begin(230400);
 
-  frontLeft.begin();
-  frontRight.begin();
-  backLeft.begin();
-  backRight.begin();
+  bool fl = frontLeft.begin();
+  bool fr = frontRight.begin();
+  bool bl = backLeft.begin();
+  bool br = backRight.begin();
+
+  if (!fl || !fr || !bl || !br) {
+    Serial.println("[ERROR] Motor initialization failed.");
+    return false;
+  }
 
   if(!_controller.begin()){
     Serial.println("[ERROR] Controller initialization failed.");
@@ -62,11 +71,30 @@ void FlightController::updatePID() {
   if (dt <= 0.0f)
     return;
 
-  _output.roll = _rollPID.calculate(_setpoint.roll, _attitude.roll, _attitude.gyroX, dt);
-  _output.pitch = _pitchPID.calculate(_setpoint.pitch, _attitude.pitch, _attitude.gyroY, dt);
-  _output.yaw = _yawPID.calculate(_setpoint.yawRate, _attitude.gyroZ, 0.0f, dt);
+  float rollRateSetpoint = constrain(_rollAnglePID.calculate(_setpoint.roll, _attitude.roll, dt), -180.0f, 180.0f);
+  float pitchRateSetpoint = constrain(_pitchAnglePID.calculate(_setpoint.pitch, _attitude.pitch, dt), -180.0f, 180.0f);
+
+  _output.roll = _rollRatePID.calculate(rollRateSetpoint, _attitude.gyroX, dt);
+  _output.pitch = _pitchRatePID.calculate(pitchRateSetpoint, _attitude.gyroY, dt);
+  _output.yaw = _yawRatePID.calculate(_setpoint.yawRate, _attitude.gyroZ, dt);
 
   _lastUpdateTime = currentTime;
+
+  static uint32_t lastPrint = 0;
+
+  if (millis() - lastPrint >= 200 && DEBUG) {   // 10 Hz
+    lastPrint = millis();
+
+    Serial.print(rollRateSetpoint);
+    Serial.print(",");
+    Serial.print(pitchRateSetpoint);
+    Serial.print(",");
+    Serial.print(_output.roll);
+    Serial.print(",");
+    Serial.print(_output.pitch);
+    Serial.print(",");
+    Serial.println(_output.yaw);
+  }
 }
 
 void FlightController::updateMotorMixer() {
@@ -85,6 +113,11 @@ void FlightController::stopMotors() {
   frontRight.setThrottle(1000);
   backLeft.setThrottle(1000);
   backRight.setThrottle(1000);
+
+  _motorOutput.frontLeft = 1000;
+  _motorOutput.frontRight = 1000;
+  _motorOutput.backLeft = 1000;
+  _motorOutput.backRight = 1000;
 }
 
 void FlightController::armMotors() {
@@ -115,51 +148,55 @@ void FlightController::updateState() {
   if (armCommand && _setpoint.throttle <= 1000) {
     _state = DroneState::ARMED;
   }
+
+  static bool redState = false;
+  static uint32_t lastBlink = 0;
+
+  if(_state == DroneState::ARMED){
+    if (millis() - lastBlink >= 500){
+      lastBlink = millis();
+      redState = !redState;
+
+      digitalWrite(LED_RED, redState ? LOW : HIGH);
+      digitalWrite(LED_GREEN, HIGH);
+      digitalWrite(LED_BLUE, HIGH);
+    }
+  } else {
+    redState = false;
+
+    digitalWrite(LED_RED, HIGH);
+    digitalWrite(LED_GREEN, HIGH);
+    digitalWrite(LED_BLUE, HIGH);
+  }
 }
 
 void FlightController::updatePIDGains(){
     const PIDPacket& packet = _controller.getPIDPacket();
 
-    Serial.println("Applying PID gains:");
+    _rollAnglePID.setGains(
+        packet.rollAngle_kp,
+        packet.rollAngle_ki,
+        packet.rollAngle_kd);
 
-    Serial.print("Roll: ");
-    Serial.print(packet.roll_kp);
-    Serial.print(", ");
-    Serial.print(packet.roll_ki);
-    Serial.print(", ");
-    Serial.println(packet.roll_kd);
+    _rollRatePID.setGains(
+        packet.rollRate_kp,
+        packet.rollRate_ki,
+        packet.rollRate_kd);
 
-    Serial.print("Pitch: ");
-    Serial.print(packet.pitch_kp);
-    Serial.print(", ");
-    Serial.print(packet.pitch_ki);
-    Serial.print(", ");
-    Serial.println(packet.pitch_kd);
+    _pitchAnglePID.setGains(
+        packet.pitchAngle_kp,
+        packet.pitchAngle_ki,
+        packet.pitchAngle_kd);
 
-    Serial.print("Yaw: ");
-    Serial.print(packet.yaw_kp);
-    Serial.print(", ");
-    Serial.print(packet.yaw_ki);
-    Serial.print(", ");
-    Serial.println(packet.yaw_kd);
+    _pitchRatePID.setGains(
+        packet.pitchRate_kp,
+        packet.pitchRate_ki,
+        packet.pitchRate_kd);
 
-    _rollPID.setGains(
-        packet.roll_kp,
-        packet.roll_ki,
-        packet.roll_kd
-    );
-
-    _pitchPID.setGains(
-        packet.pitch_kp,
-        packet.pitch_ki,
-        packet.pitch_kd
-    );
-
-    _yawPID.setGains(
-        packet.yaw_kp,
-        packet.yaw_ki,
-        packet.yaw_kd
-    );
+    _yawRatePID.setGains(
+        packet.yawRate_kp,
+        packet.yawRate_ki,
+        packet.yawRate_kd);
 }
 
 void FlightController::update() {
@@ -202,6 +239,32 @@ void FlightController::update() {
     }
   }
 
+  if (!_imu.update())
+    return;
+    
+  //Collecting IMU Data
+  updateAttitude();
+
+  static uint32_t lastTelemetry = 0;
+
+  if (millis() - lastTelemetry >= 100) {
+    lastTelemetry = millis();
+
+    _controller.sendTelemetry(
+      static_cast<uint8_t>(_state),
+      _attitude.roll,
+      _attitude.pitch,
+      _attitude.yaw,
+      _attitude.gyroX,
+      _attitude.gyroY,
+      _attitude.gyroZ,
+      _motorOutput.frontLeft,
+      _motorOutput.frontRight,
+      _motorOutput.backLeft,
+      _motorOutput.backRight
+    );
+  }
+
   bool isArmed = (_state == DroneState::ARMED);
 
   if (isArmed && !_wasArmed) {
@@ -218,21 +281,18 @@ void FlightController::update() {
     }
 
     stopMotors();
-    _rollPID.reset();
-    _pitchPID.reset();
-    _yawPID.reset();
+    _rollAnglePID.reset();
+    _pitchAnglePID.reset();
+
+    _rollRatePID.reset();
+    _pitchRatePID.reset();
+    _yawRatePID.reset();
 
     return;
   }
 
-  if (!_imu.update())
-    return;
-    
-  //Collecting IMU Data
-  updateAttitude();
-
   /////////// PID Tuning Safety Feature ///////////
-  const float MAX_SAFE_ANGLE = 30.0f;
+  const float MAX_SAFE_ANGLE = 60.0f;
 
   if (abs(_attitude.roll) > MAX_SAFE_ANGLE || abs(_attitude.pitch) > MAX_SAFE_ANGLE)
   {
@@ -265,22 +325,18 @@ void FlightController::update() {
   if (millis() - lastPrint >= 200 && DEBUG) {   // 10 Hz
     lastPrint = millis();
 
-    //Serial.print(_setpoint.flags);
-    //Serial.print(",");
-    Serial.print(_motorOutput.frontLeft);
+    /*Serial.print(_attitude.roll);
+    Serial.print(",");
+    Serial.print(_attitude.pitch);
+    Serial.print(",");
+    Serial.println(_attitude.yaw);*/
+
+    /*Serial.print(_motorOutput.frontLeft);
     Serial.print(",");
     Serial.print(_motorOutput.frontRight);
     Serial.print(",");
     Serial.print(_motorOutput.backLeft);
     Serial.print(",");
-    Serial.println(_motorOutput.backRight);
-    /*Serial.print(",");
-    Serial.print(_setpoint.roll);
-    Serial.print(",");
-    Serial.print(_attitude.roll);
-    Serial.print(",");
-    Serial.print(_setpoint.roll - _attitude.roll);
-    Serial.print(",");
-    Serial.println(_output.roll);*/
+    Serial.println(_motorOutput.backRight);*/
   }
 }

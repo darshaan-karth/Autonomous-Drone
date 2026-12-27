@@ -1,7 +1,7 @@
-#include "PID.h"
+#include "RatePID.h"
 
 // Constructor implementation
-PID::PID(float kP, float kI, float kD) {
+RatePID::RatePID(float kP, float kI, float kD) {
   _kP = kP;
   _kI = kI;
   _kD = kD;
@@ -10,20 +10,20 @@ PID::PID(float kP, float kI, float kD) {
   _previousError = 0.0f;
 }
 
-float PID::calculate(float setpoint, float angle, float gyroRate, float dt) {
+float RatePID::calculate(float setpoint, float rate, float dt) {
   if (dt <= 0.0f) {
     return 0.0f;
   }
 
   // Proportional Term
-  float error = setpoint - angle;
+  float error = setpoint - rate;
 
   // Integral Term
   _integral += error * dt;
-  _integral = constrain(_integral, -100.0f, 100.0f);
+  _integral = constrain(_integral, -50.0f, 50.0f);
 
   // Derivative Term
-  float derivative = gyroRate;
+  float derivative = (error - _previousError) / dt;
 
   // Final Output
   float output = (_kP * error) + (_kI * _integral) + (_kD * derivative);
@@ -33,12 +33,12 @@ float PID::calculate(float setpoint, float angle, float gyroRate, float dt) {
   return output; 
 }
 
-void PID::reset(){
+void RatePID::reset(){
   _integral = 0.0f;
   _previousError = 0.0f;
 }
 
-void PID::setGains(float kP, float kI, float kD){
+void RatePID::setGains(float kP, float kI, float kD){
   _kP = kP;
   _kI = kI;
   _kD = kD;

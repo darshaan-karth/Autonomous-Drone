@@ -7,6 +7,8 @@
 #include "ControllerPacket.h"
 #include "PIDPacket.h"
 #include "AckPacket.h"
+#include "TelemetryPacket.h"
+#include "DroneState.h"
 
 class UDPRECEIVER {
   private:
@@ -38,6 +40,7 @@ class UDPRECEIVER {
     bool hasPIDUpdate();
     void clearPIDUpdate();
     void sendPIDAck();
+    void sendTelemetry(uint8_t state, float roll, float pitch, float yaw, float gyroX, float gyroY, float gyroZ, uint16_t frontLeft, uint16_t frontRight, uint16_t backLeft, uint16_t backRight);
 };
 
 #endif

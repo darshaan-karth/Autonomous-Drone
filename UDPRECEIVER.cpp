@@ -25,6 +25,8 @@ bool UDPRECEIVER::update() {
     if (packetSize == 0)
         return false;
 
+    _computerIP = _udp.remoteIP();
+
     if (packetSize == sizeof(ControllerPacket)) {
         int bytesRead = _udp.read(
             (uint8_t*)&_controllerPacket,
@@ -43,8 +45,6 @@ bool UDPRECEIVER::update() {
         return true;
 
     } else if (packetSize == sizeof(PIDPacket)) {
-        _computerIP = _udp.remoteIP();
-
         int bytesRead = _udp.read(
             (uint8_t*)&_pidPacket,
             sizeof(PIDPacket)
@@ -103,4 +103,38 @@ void UDPRECEIVER::sendPIDAck() {
     );
 
     _udp.endPacket();
-    }
+}
+
+void UDPRECEIVER::sendTelemetry(uint8_t state, float roll, float pitch, float yaw, float gyroX, float gyroY, float gyroZ, uint16_t frontLeft, uint16_t frontRight, uint16_t backLeft, uint16_t backRight) {
+    TelemetryPacket tel;
+
+    tel.magic = TELEMETRY_MAGIC;
+    tel.type = TEL_UPDATE;
+
+    tel.state = state;
+
+    tel.roll = roll;
+    tel.pitch = pitch;
+    tel.yaw = yaw;
+
+    tel.gyroX = gyroX;
+    tel.gyroY = gyroY;
+    tel.gyroZ = gyroZ;
+
+    tel.frontLeft = frontLeft;
+    tel.frontRight = frontRight;
+    tel.backLeft = backLeft;
+    tel.backRight = backRight;
+
+    _udp.beginPacket(
+        _computerIP,
+        _ackPort
+    );
+
+    _udp.write(
+        (uint8_t*)&tel,
+        sizeof(tel)
+    );
+
+    _udp.endPacket();
+}

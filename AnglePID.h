@@ -1,9 +1,9 @@
-#ifndef PID_H
-#define PID_H
+#ifndef ANGLEPID_H
+#define ANGLEPID_H
 
 #include <Arduino.h>
 
-class PID {
+class AnglePID {
   private:
     // Variable to store the PID constants
     float _kP;
@@ -11,17 +11,16 @@ class PID {
     float _kD;
 
     float _integral;
-    float _previousError;
+    //float _previousError;
 
   public:
     // Constructor: initialized when creating the object
-    PID(float kP, float kI, float kD);
+    AnglePID(float kP, float kI, float kD);
 
     // Public methods
     float calculate(
       float setpoint,
       float angle,
-      float gyroRate,
       float dt
     );
 

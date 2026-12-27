@@ -19,6 +19,18 @@ class IMUManager {
     float _xGyro, _yGyro, _zGyro;
     float _xMag, _yMag, _zMag;
 
+     // Gyroscope zero offsets
+    float _gyroXOffset = 0.0f;
+    float _gyroYOffset = 0.0f;
+    float _gyroZOffset = 0.0f;
+
+    // Attitude zero offsets
+    float _rollOffset = 0.0f;
+    float _pitchOffset = 0.0f;
+
+    void calibrateGyro();
+    void calibrateAttitude();
+
   public:
     bool begin();
     bool update();

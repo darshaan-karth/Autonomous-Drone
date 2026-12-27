@@ -6,7 +6,8 @@
 #include "UDPReceiver.h"
 #include "MOTOR.h"
 #include "IMU.h"
-#include "PID.h"
+#include "AnglePID.h"
+#include "RatePID.h"
 
 #include "DroneState.h"
 #include "Setpoint.h"
@@ -23,9 +24,12 @@ class FlightController {
     MotorMixer _motorMixer;
     MotorOutput _motorOutput;
     
-    PID _rollPID;
-    PID _pitchPID;    
-    PID _yawPID;
+    AnglePID _rollAnglePID;
+    AnglePID _pitchAnglePID;
+
+    RatePID _rollRatePID;
+    RatePID _pitchRatePID;
+    RatePID _yawRatePID;
 
     MOTOR frontLeft;
     MOTOR frontRight;
@@ -44,7 +48,7 @@ class FlightController {
 
     uint32_t _lastUpdateTime = 0;
 
-    static constexpr uint32_t LOOP_PERIOD_US = 1000000 / 104; // 9615 us
+    static constexpr uint32_t LOOP_PERIOD_US = 1000000 / 208; //4808 us
     uint32_t _lastLoopTime = 0;
 
     void updateSetpoint();
